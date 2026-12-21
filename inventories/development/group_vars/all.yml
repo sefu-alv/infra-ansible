@@ -9,4 +9,6 @@ hardening_unwanted_pkgs:
   - avahi-daemon
   - bluez
   - modemmanager
-  - telentd
+  - telnetd
+# Set to desired port
+ssh_port: 2222

@@ -1,0 +1,7 @@
+- name: OS pkg removal
+  ansible.builtin.apt:
+    name: "{{ hardening_unwanted_pkgs }}" 
+    state: absent
+    purge: true
+
+

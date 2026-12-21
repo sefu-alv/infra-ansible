@@ -1,5 +1,9 @@
 ---
-- import_playbook: prepare.yml
-- import_playbook: hardening.yml
-- import_playbook: docker.yml
-- import_playbook: nginx.yml
+- name: Provision infrastructure
+  hosts: all
+  become: true
+
+  roles:
+    - prepare
+    - hardening
+    - docker

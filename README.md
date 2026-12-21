@@ -1,6 +1,7 @@
 # Infrastructure Automation
 
-Use Ansible to prepare an Ubuntu server, harden SSH, and install Docker and NGINX.
+Use Ansible to prepare an Ubuntu server, harden SSH, and install Docker.
+An NGINX container role is in progress.
 Run commands from the repository root. [ansible.cfg](ansible.cfg) selects the
 [development inventory](inventories/development/host.yml) by default. Its
 `dev` group contains one host, `dev-server`.
@@ -43,18 +44,20 @@ ansible-playbook playbooks/provision.yml --syntax-check
 
 ## First run
 
-[provision.yml](playbooks/provision.yml) runs these plays in order. Each targets
-all hosts in the selected inventory and uses sudo. Omit `-K` for passwordless sudo.
+[provision.yml](playbooks/provision.yml) applies the `prepare`, `hardening`, and
+`docker` roles in order. Each role in [roles/](roles) also has its own playbook.
+All playbooks target every host in the selected inventory and use sudo. Omit `-K`
+for passwordless sudo.
 
 | Playbook | Changes |
 | --- | --- |
 | [prepare.yml](playbooks/prepare.yml) | Installs common tools, CA certificates, python3-debian, Certbot, and its NGINX plugin. |
 | [hardening.yml](playbooks/hardening.yml) | Installs and validates an SSH configuration drop-in, reloads SSH on change, and purges packages listed in `hardening_unwanted_pkgs`. |
-| [docker.yml](playbooks/docker.yml) | Adds Docker's APT repository, installs Docker Engine, containerd, Buildx, and Compose, enables and starts Docker, and adds the SSH user to the docker group. |
-| [nginx.yml](playbooks/nginx.yml) | Adds the nginx.org APT repository and installs NGINX. Site configuration and certificate issuance are separate steps. |
+| [docker.yml](playbooks/docker.yml) | Adds Docker's APT repository, installs Docker Engine, containerd, Buildx, and Compose, configures the daemon with `no-new-privileges`, enables and starts Docker, and removes the SSH user from the docker group. |
+| [nginx.yml](playbooks/nginx.yml) | Placeholder for the NGINX container deployment. The role has no tasks yet, and `provision.yml` does not include it. |
 
 **Before hardening**, allow TCP port 2222 through any applicable firewalls.
-Review the [SSH settings](playbooks/files/sshd-hardening.conf) and
+Review the [SSH settings](roles/hardening/files/sshd-hardening.conf) and
 [package removal list](inventories/development/group_vars/all.yml).
 The SSH drop-in sets port 2222 and disables root login, password authentication,
 and forwarding.
@@ -74,31 +77,42 @@ Keep the original session open until the new login succeeds. Then continue local
 ```bash
 ansible dev -m ping
 ansible-playbook playbooks/docker.yml -K
-ansible-playbook playbooks/nginx.yml -K
 ```
 
 ## Subsequent runs
 
-Once SSH is reachable on port 2222 and `DEV_PORT` matches, run all four plays together.
+Once SSH is reachable on port 2222 and `DEV_PORT` matches, run all three roles together.
 
 ```bash
 ansible-playbook playbooks/provision.yml -K
 ```
 
-Log in to the server again to pick up Docker group membership, then verify the installation.
+Verify the installation on the server.
 
 ```bash
-docker version
-docker compose version
-nginx -v
+sudo docker version
+sudo docker compose version
 ```
+
+## Docker security
+
+- **Use `sudo docker`.** Docker group membership is equivalent to passwordless root,
+  so the role removes the SSH user from the group. If the user was a member, end all
+  of their existing login sessions for the removal to take effect. This protection
+  requires sudo to prompt for a password.
+- **Containers cannot gain new privileges.** The role sets `no-new-privileges` in
+  `/etc/docker/daemon.json`, which blocks escalation through setuid binaries.
+  Recreate containers that existed before the change to apply it to them.
+
+The role overwrites `/etc/docker/daemon.json`, so make daemon changes in the
+[docker role](roles/docker/tasks/main.yml). Changing that file restarts Docker, which
+interrupts running containers.
 
 ## Production status
 
 The [production inventory](inventories/production/host.yml) is empty.
-Before provisioning production, define the hosts and connection settings and
-rename `hardening_unwanted_packages` in the [production variables](inventories/production/group_vars/all.yml)
-to `hardening_unwanted_pkgs`, which the hardening play expects.
+Before provisioning production, define the hosts and connection settings and review
+the [production variables](inventories/production/group_vars/all.yml).
 Select production explicitly with `-i inventories/production/host.yml`.
 
 ## License
