@@ -1,3 +1,4 @@
+---
 - name: Deploy ssh hardening
   ansible.builtin.template:
     src: sshd-hardening.conf.j2
@@ -7,7 +8,6 @@
     mode: "0644"
     validate: "/usr/sbin/sshd -t -f %s"
   notify: Reload SSH
-
 - name: Validate complete SSH configuration
   ansible.builtin.command:
     cmd: /usr/sbin/sshd -t

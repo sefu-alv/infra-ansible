@@ -1,6 +1,6 @@
+---
 - name: Prepare server
   hosts: all
   become: true
-  
-  roles: 
+  roles:
     - prepare

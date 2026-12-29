@@ -1,6 +1,5 @@
 ---
 - name: Apply SSH hardening
   ansible.builtin.import_tasks: ssh.yml
-
 - name: Remove unnecessary OS packages
   ansible.builtin.import_tasks: packages.yml

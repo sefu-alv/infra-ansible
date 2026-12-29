@@ -1,7 +1,6 @@
+---
 - name: Hardening
   hosts: all
   become: true
-  
   roles:
     - hardening
-

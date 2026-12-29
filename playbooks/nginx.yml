@@ -1,6 +1,6 @@
+---
 - name: deploy nginx container
   hosts: all
   become: true
-  
   roles:
     - nginx
