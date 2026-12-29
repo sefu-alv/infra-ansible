@@ -1,6 +1,6 @@
+---
 - name: Install Docker and config
   hosts: all
   become: true
-
   roles:
     - docker
