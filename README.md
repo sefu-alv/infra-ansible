@@ -1,4 +1,4 @@
-# Infrastructure Automation
+# Ansible Infrastructure Manager
 
 Use Ansible to prepare an Ubuntu server, harden SSH, and install Docker.
 An NGINX container role is in progress.
